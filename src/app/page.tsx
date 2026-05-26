@@ -34,12 +34,14 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Target,
   Trash2,
   Trophy,
   UserRound,
+  X,
   Zap,
 } from "lucide-react";
 import Papa from "papaparse";
@@ -210,6 +212,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [notificationReady, setNotificationReady] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -447,12 +450,13 @@ export default function Home() {
 
   return (
     <main className={`min-h-screen ${appBg}`}>
-      <div className="mx-auto flex min-h-screen w-full max-w-[1560px] flex-col px-3 py-3 sm:px-5 lg:px-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1560px] flex-col px-3 pb-28 pt-3 sm:px-5 md:pb-3 lg:px-6">
         <Header
           authToken={authToken}
           currentUserName={currentUser.name}
           notificationReady={notificationReady}
           onAdd={() => openCreateModal()}
+          onOpenFilters={() => setMobileFiltersOpen(true)}
           onLogout={() => {
             logout();
             router.push("/login");
@@ -462,15 +466,17 @@ export default function Home() {
           theme={theme}
         />
         <div className="grid flex-1 gap-4 py-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <Sidebar
-            activeDate={activeDate}
-            filters={filters}
-            search={search}
-            onAddRoutine={addGymRoutine}
-            onClear={clearFilters}
-            onSearch={setSearch}
-            onSetFilter={setFilter}
-          />
+          <div className="hidden lg:block">
+            <Sidebar
+              activeDate={activeDate}
+              filters={filters}
+              search={search}
+              onAddRoutine={addGymRoutine}
+              onClear={clearFilters}
+              onSearch={setSearch}
+              onSetFilter={setFilter}
+            />
+          </div>
           <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(360px,0.8fr)]">
             <div className="min-w-0 space-y-4">
               <CalendarPanel
@@ -519,6 +525,43 @@ export default function Home() {
             onSubmit={submitTask}
           />
         ) : null}
+        {mobileFiltersOpen ? (
+          <motion.div
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="ml-auto flex h-full w-[min(92vw,380px)] flex-col border-l border-white/10 bg-zinc-950 shadow-2xl"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 260 }}
+            >
+              <div className="flex items-center justify-between border-b border-white/10 p-4">
+                <div>
+                  <p className="text-xs uppercase text-zinc-500">Filtri</p>
+                  <h2 className="text-lg font-semibold text-white">Uredi pogled</h2>
+                </div>
+                <IconButton title="Zapri filtre" onClick={() => setMobileFiltersOpen(false)}>
+                  <X className="h-4 w-4" />
+                </IconButton>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <Sidebar
+                  activeDate={activeDate}
+                  filters={filters}
+                  search={search}
+                  onAddRoutine={addGymRoutine}
+                  onClear={clearFilters}
+                  onSearch={setSearch}
+                  onSetFilter={setFilter}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
       </AnimatePresence>
     </main>
   );
@@ -530,6 +573,7 @@ function Header({
   notificationReady,
   theme,
   onAdd,
+  onOpenFilters,
   onLogout,
   onNotify,
   onToggleTheme,
@@ -539,6 +583,7 @@ function Header({
   notificationReady: boolean;
   theme: string;
   onAdd: () => void;
+  onOpenFilters: () => void;
   onLogout: () => void;
   onNotify: () => void;
   onToggleTheme: () => void;
@@ -546,17 +591,22 @@ function Header({
   return (
     <header className="flex flex-col gap-3 border-b border-white/10 pb-3 md:flex-row md:items-center md:justify-between">
       <div className="flex items-center gap-3">
-        <div className="grid h-11 w-11 place-items-center rounded-lg border border-white/10 bg-white/10">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/10 sm:h-11 sm:w-11">
           <Target className="h-5 w-5 text-emerald-300" />
         </div>
-        <div>
-          <h1 className="text-xl font-semibold tracking-normal text-white sm:text-2xl">
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold tracking-normal text-white sm:text-2xl">
             Ultimate Productivity & Gym Planner
           </h1>
-          <p className="text-sm text-zinc-400">Koledar, taski, treningi, uvoz, izvoz in fokus na enem mestu.</p>
+          <p className="hidden text-sm text-zinc-400 sm:block">Koledar, taski, treningi, uvoz, izvoz in fokus na enem mestu.</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-[repeat(4,40px)_minmax(0,1fr)] gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="lg:hidden">
+          <IconButton title="Filtri" onClick={onOpenFilters}>
+            <SlidersHorizontal className="h-4 w-4" />
+          </IconButton>
+        </div>
         <IconButton title="Quick add: Ctrl/Cmd + K" onClick={onAdd}>
           <Plus className="h-4 w-4" />
         </IconButton>
@@ -566,20 +616,20 @@ function Header({
         <IconButton title={`Theme: ${theme}`} onClick={onToggleTheme}>
           <Moon className="h-4 w-4" />
         </IconButton>
-        <div className="flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300">
+        <div className="col-span-1 flex h-10 min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300 sm:col-auto">
           <UserRound className="h-4 w-4" />
           <span className="max-w-28 truncate" title={authToken}>
             {currentUserName}
           </span>
         </div>
         <Link
-          className="inline-flex h-10 items-center rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
+          className="col-span-2 inline-flex h-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300 hover:bg-white/10 hover:text-white sm:col-auto"
           href="/change-password"
         >
           Geslo
         </Link>
         <button
-          className="h-10 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
+          className="col-span-3 h-10 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-300 hover:bg-white/10 hover:text-white sm:col-auto"
           type="button"
           onClick={onLogout}
         >
@@ -765,13 +815,13 @@ function CalendarPanel({
   };
 
   return (
-    <section className="rounded-lg border border-white/10 bg-zinc-950/80 p-4 shadow-2xl shadow-black/20">
+    <section className="rounded-lg border border-white/10 bg-zinc-950/80 p-3 shadow-2xl shadow-black/20 sm:p-4">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase text-zinc-500">Koledar</p>
-          <h2 className="text-2xl font-semibold text-white">{format(activeDay, "LLLL yyyy", { locale: sl })}</h2>
+          <h2 className="text-xl font-semibold text-white sm:text-2xl">{format(activeDay, "LLLL yyyy", { locale: sl })}</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <IconButton title="Previous" onClick={goPrevious}>
             <ChevronLeft className="h-4 w-4" />
           </IconButton>
@@ -783,7 +833,7 @@ function CalendarPanel({
       </div>
       <div
         className={`grid gap-2 ${
-          view === "day" ? "grid-cols-1" : view === "week" ? "grid-cols-2 md:grid-cols-7" : "grid-cols-2 md:grid-cols-7"
+          view === "day" ? "grid-cols-1" : view === "week" ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-7" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-7"
         }`}
       >
         {days.map((day) => {
@@ -793,7 +843,7 @@ function CalendarPanel({
             <motion.div
               key={dateKey}
               layout
-              className={`min-h-36 rounded-lg border p-2 transition ${
+              className={`min-h-32 rounded-lg border p-2 transition sm:min-h-36 ${
                 isSameDay(day, activeDay) ? "border-emerald-400/70 bg-emerald-400/10" : "border-white/10 bg-black/35"
               } ${!isSameMonth(day, activeDay) && view === "month" ? "opacity-45" : ""}`}
               onClick={() => onSetActiveDate(dateKey)}
@@ -863,7 +913,7 @@ function TaskList({
   onToggle: (id: string) => void;
 }) {
   return (
-    <section className="rounded-lg border border-white/10 bg-zinc-950/80 p-4 shadow-2xl shadow-black/20">
+    <section className="rounded-lg border border-white/10 bg-zinc-950/80 p-3 shadow-2xl shadow-black/20 sm:p-4">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase text-zinc-500">Task lista</p>
@@ -884,7 +934,7 @@ function TaskList({
               exit={{ opacity: 0, x: 20 }}
               className={`rounded-lg border bg-black/35 p-3 ${categories[task.category].border}`}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-2 sm:gap-3">
                 <button
                   title={task.status === "done" ? "Mark undone" : "Mark done"}
                   className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-md border ${
@@ -910,7 +960,7 @@ function TaskList({
                   </p>
                   {task.notes ? <p className="mt-2 text-sm text-zinc-300">{task.notes}</p> : null}
                 </div>
-                <div className="flex shrink-0 gap-1">
+                <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                   <IconButton title="Edit task" onClick={() => onEdit(task)}>
                     <Pencil className="h-4 w-4" />
                   </IconButton>
@@ -944,7 +994,7 @@ function AnalyticsPanel({
   stats: { done: number; total: number; percent: number; streak: number; importantOpen: number; gymThisMonth: number };
 }) {
   return (
-    <section className="grid gap-4 rounded-lg border border-white/10 bg-zinc-950/80 p-4 shadow-2xl shadow-black/20 xl:grid-cols-[1fr_320px]">
+    <section className="grid gap-4 rounded-lg border border-white/10 bg-zinc-950/80 p-3 shadow-2xl shadow-black/20 sm:p-4 xl:grid-cols-[1fr_320px]">
       <div>
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -953,7 +1003,7 @@ function AnalyticsPanel({
           </div>
           <Activity className="h-5 w-5 text-emerald-300" />
         </div>
-        <div className="h-64 min-w-0">
+        <div className="h-56 min-w-0 sm:h-64">
           {mounted ? (
             <ResponsiveContainer width="100%" height="100%" minWidth={240} minHeight={220}>
               <BarChart data={analyticsData}>
@@ -1037,7 +1087,7 @@ function TaskModal({
       exit={{ opacity: 0 }}
     >
       <motion.form
-        className="w-full max-w-2xl rounded-lg border border-white/10 bg-zinc-950 p-4 shadow-2xl"
+        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/10 bg-zinc-950 p-4 shadow-2xl"
         initial={{ scale: 0.98, y: 12 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.98, y: 12 }}
@@ -1167,13 +1217,13 @@ function Footer({
   onImport: () => void;
 }) {
   return (
-    <footer className="flex flex-col gap-3 border-t border-white/10 pt-3 md:flex-row md:items-center md:justify-between">
-      <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-400">
+    <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-black/90 p-3 backdrop-blur md:static md:flex md:flex-row md:items-center md:justify-between md:bg-transparent md:p-0 md:pt-3 md:backdrop-blur-0">
+      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-zinc-400 md:mb-0 md:text-sm">
         <span>{stats.total} taskov</span>
         <span>{stats.done} opravljenih</span>
         <span>{stats.percent}% napredek</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-5 gap-2 md:flex md:flex-wrap">
         <ActionButton icon={Plus} label="Add Task" onClick={onAdd} />
         <ActionButton icon={FileUp} label="Import" onClick={onImport} />
         <ActionButton icon={Download} label="CSV" onClick={onExportCsv} />
@@ -1208,12 +1258,12 @@ function ActionButton({
 }) {
   return (
     <button
-      className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-zinc-200 hover:bg-white/10"
+      className="inline-flex h-10 min-w-0 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-2 text-xs text-zinc-200 hover:bg-white/10 sm:gap-2 sm:px-3 sm:text-sm"
       onClick={onClick}
       type="button"
     >
-      <Icon className="h-4 w-4" />
-      {label}
+      <Icon className="h-4 w-4 shrink-0" />
+      <span className="truncate">{label}</span>
     </button>
   );
 }
